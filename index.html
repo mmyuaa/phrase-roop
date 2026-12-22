@@ -25,7 +25,8 @@ p{line-height:1.7}
 <h1>Woodshed</h1>
 <input type="file" id="file" accept="audio/*,video/*">
 <div class="row"><input id="url" placeholder="YouTubeのURLを貼る" style="flex:1;font:inherit;padding:10px"><button id="load">読み込む</button></div>
-<p id="msg">曲のファイル（mp3、m4a、mp4など）を選んでください。</p>
+<p id="guide" style="font-weight:700"></p>
+<p id="msg" aria-live="polite"></p>
 <div id="ytbox" hidden style="aspect-ratio:16/9"><div id="yt"></div></div>
 <video id="v" controls playsinline class="audio"></video>
 <div class="skip"><button id="back">Aに戻る</button><button data-s="-10">10秒戻す</button><button data-s="-5">5秒戻す</button><button data-s="5">5秒進む</button><button data-s="10">10秒進む</button></div>
@@ -50,7 +51,7 @@ function makeYT(id){
  $('ytbox').hidden=false;el.hidden=true;
  if(yt){v=tube;yt.cueVideoById(id);return}
  const p=new YT.Player('yt',{width:'100%',height:'100%',videoId:id,playerVars:{playsinline:1},events:{
-  onReady(){yt=p;v=tube;setRate(rate);$('msg').textContent='再生しながらAとBを決めてください。'},
+  onReady(){yt=p;v=tube;setRate(rate);$('msg').textContent=''},
   onStateChange(e){if(e.data===1)yt.setPlaybackRate(rate);if((e.data===1||e.data===5)&&yt.getDuration()>0){if(!num('b',0))$('b').value=fmt(yt.getDuration())}},
   onError(e){stop();$('msg').textContent='この動画は読み込めません（エラー'+e.data+'）。153はファイルを直接開いた場合などに出ます。101と150は埋め込み禁止の動画です。'}}})}
 $('load').onclick=()=>{
@@ -102,9 +103,24 @@ $('save').onclick=()=>{
  navigator.clipboard&&navigator.clipboard.writeText(location.href).then(()=>$('msg').textContent='URLをコピーしました。',()=>{})};
 document.querySelectorAll('[data-t]').forEach(x=>x.onclick=()=>{const id=x.dataset.t,max=((v===tube?yt:el.src)&&v.duration)||Infinity;$(id).value=fmt(Math.min(max,Math.max(0,num(id,0)+ +x.dataset.d)))});
 document.querySelectorAll('[data-s]').forEach(x=>x.onclick=()=>{if(v===tube?!yt:!el.src)return;lapAt=Date.now();v.currentTime=Math.min(v.duration||Infinity,Math.max(0,v.currentTime+ +x.dataset.s))});
+let ta=false,tb=false;
+function guide(){
+ const t=on?'練習中です。速さは「遅くする」「速くする」で変えられます。やめるときは「停止」を押してください。'
+ :!(v===tube?yt:el.getAttribute('src'))?'曲のファイルを選ぶか、YouTubeのURLを貼り付けて「読み込む」を押してください。'
+ :!ta?'次に、曲を再生して、繰り返したい部分の始まりで「ここをAにする」を押してください。'
+ :!tb?'次に、繰り返したい部分の終わりで「ここをBにする」を押してください。'
+ :'準備ができました。「ループ開始」を押してください。AとBは±1秒で調整できます。';
+ if($('guide').textContent!==t)$('guide').textContent=t}
+document.addEventListener('click',e=>{const x=e.target;if(x.id==='setA'||x.dataset.t==='a')ta=true;if(x.id==='setB'||x.dataset.t==='b')tb=true;if(x.id==='load')ta=tb=false});
+$('file').addEventListener('change',()=>ta=tb=false);
+$('a').addEventListener('input',()=>ta=true);$('b').addEventListener('input',()=>tb=true);
+el.addEventListener('loadedmetadata',()=>{if(pend&&pend.get('f')===fname)ta=tb=true});
+setInterval(guide,300);
 setRate(1);
 const h=new URLSearchParams(location.hash.slice(1));
 if(h.get('v')){$('url').value='https://youtu.be/'+h.get('v');$('load').click();pend=h;apply();$('msg').textContent='設定を読み込みました。動画が表示されたら「ループ開始」を押してください。'}
 else if(h.get('f')){pend=h;apply();$('msg').textContent='「'+h.get('f')+'」を選ぶと、前回の設定が入ります。'}
+if(pend&&h.get('v'))ta=tb=true;
+guide();
 window.onhashchange=()=>location.reload();
 </script></body></html>
