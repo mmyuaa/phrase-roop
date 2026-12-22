@@ -51,7 +51,7 @@ function makeYT(id){
  if(yt){v=tube;yt.cueVideoById(id);return}
  const p=new YT.Player('yt',{width:'100%',height:'100%',videoId:id,playerVars:{playsinline:1},events:{
   onReady(){yt=p;v=tube;setRate(rate);$('msg').textContent='再生しながらAとBを決めてください。'},
-  onStateChange(e){if(e.data===1){yt.setPlaybackRate(rate);if(!num('b',0))$('b').value=fmt(yt.getDuration())}},
+  onStateChange(e){if(e.data===1)yt.setPlaybackRate(rate);if((e.data===1||e.data===5)&&yt.getDuration()>0){if(!num('b',0))$('b').value=fmt(yt.getDuration())}},
   onError(e){stop();$('msg').textContent='この動画は読み込めません（エラー'+e.data+'）。153はファイルを直接開いた場合などに出ます。101と150は埋め込み禁止の動画です。'}}})}
 $('load').onclick=()=>{
  const m=$('url').value.match(/(?:v=|youtu\.be\/|shorts\/|live\/|embed\/)([\w-]{11})/);
@@ -78,7 +78,7 @@ $('back').onclick=()=>{if(v===tube?!yt:!el.src)return;lapAt=Date.now();v.current
 $('rate').onchange=()=>setRate(num('rate',rate));
 $('play').onclick=()=>{
  if(on)return stop();
- const r=(v===tube||el.src)&&range();
+ const r=(v===tube||el.src)&&(range()||(v===tube&&!num('b',0)&&[num('a',0),0]));
  if(!r){$('msg').textContent='ファイルを選び、BをAより0.3秒以上後にしてください。';return}
  on=true;n=0;$('count').textContent='1回目';$('play').textContent='停止';setRate(rate);if(v===tube&&[-1,5].includes(yt.getPlayerState())){lapAt=Date.now();yt.loadVideoById({videoId:vid,startSeconds:r[0]})}else{v.currentTime=r[0];play()}
  if(v===tube)setTimeout(()=>{if(on&&v===tube&&v.paused)$('msg').textContent='このブラウザでは自動で再生できませんでした。動画を一度タップしてください。'},3000)};
