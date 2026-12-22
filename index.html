@@ -25,8 +25,8 @@ p{line-height:1.7}
 <p id="msg">曲のファイル（mp3、m4a、mp4など）を選んでください。</p>
 <div id="ytbox" hidden style="aspect-ratio:16/9"><div id="yt"></div></div>
 <video id="v" controls playsinline class="audio"></video>
-<div class="row"><button id="setA">ここをAにする</button><input id="a" value="0:00.0" aria-label="A地点（分:秒）" style="width:5.5em;font:inherit;padding:10px"><button data-t="a" data-d="-1" aria-label="Aを1秒前へ">−1秒</button><button data-t="a" data-d="1" aria-label="Aを1秒後へ">＋1秒</button>
-<button id="setB">ここをBにする</button><input id="b" value="0:00.0" aria-label="B地点（分:秒）" style="width:5.5em;font:inherit;padding:10px"><button data-t="b" data-d="-1" aria-label="Bを1秒前へ">−1秒</button><button data-t="b" data-d="1" aria-label="Bを1秒後へ">＋1秒</button></div>
+<div class="row"><button id="setA">ここをAにする</button><input id="a" value="0:00:00" aria-label="A地点（時:分:秒）" style="width:5.5em;font:inherit;padding:10px"><button data-t="a" data-d="-1" aria-label="Aを1秒前へ">−1秒</button><button data-t="a" data-d="1" aria-label="Aを1秒後へ">＋1秒</button>
+<button id="setB">ここをBにする</button><input id="b" value="0:00:00" aria-label="B地点（時:分:秒）" style="width:5.5em;font:inherit;padding:10px"><button data-t="b" data-d="-1" aria-label="Bを1秒前へ">−1秒</button><button data-t="b" data-d="1" aria-label="Bを1秒後へ">＋1秒</button></div>
 <div style="text-align:center"><input type="number" id="rate" value="1.00" step="0.05" min="0.25" max="2" aria-label="再生速度" style="font-size:3rem;font-weight:800;width:4.5em;text-align:center;color:var(--ac)"><b>倍</b></div>
 <div id="count" style="text-align:center">0回目</div>
 <div class="row"><button id="back">Aに戻る</button><button id="down">遅くする</button><button id="play" class="main">ループ開始</button><button id="up">速くする</button></div>
@@ -52,21 +52,21 @@ function makeYT(id){
 $('load').onclick=()=>{
  const m=$('url').value.match(/(?:v=|youtu\.be\/|shorts\/|live\/|embed\/)([\w-]{11})/);
  if(!m){$('msg').textContent='YouTubeのURLを確認してください。';return}
- stop();$('a').value=$('b').value='0:00.0';
+ stop();$('a').value=$('b').value='0:00:00';
  if(window.YT&&YT.Player)return makeYT(m[1]);
  window.onYouTubeIframeAPIReady=()=>makeYT(m[1]);
  const t=document.createElement('script');t.src='https://www.youtube.com/iframe_api';t.onerror=()=>{$('msg').textContent='YouTubeに接続できません。プレビュー画面ではなく、保存してブラウザで開いてください。'};
  $('msg').textContent=location.protocol==='file:'?'読み込み中です。進まない場合は、ファイルを直接開かず http://localhost:8000 から開いてください。':'読み込み中です。進まない場合は、プレビュー画面ではなくブラウザで開いてください。';
  document.head.append(t)};
 let rate=1,n=0,on=false;
-const num=(id,d)=>{const x=$(id).value.normalize('NFKC').split(':').reduce((t,p)=>t*60+parseFloat(p),0);return isFinite(x)?x:d};
-function fmt(t){const d=Math.floor(t*10+1e-6);return Math.floor(d/600)+':'+(d%600/10).toFixed(1).padStart(4,'0')}
+const num=(id,d)=>{const x=$(id).value.normalize('NFKC').split(':').reduce((t,q)=>t*60+parseFloat(q),0);return isFinite(x)?x:d};
+function fmt(t){const n=Math.floor(t+1e-6),z=x=>String(x).padStart(2,'0');return Math.floor(n/3600)+':'+z(Math.floor(n/60)%60)+':'+z(n%60)}
 function setRate(r){rate=Math.round(Math.min(2,Math.max(.25,r))*20)/20;v.defaultPlaybackRate=v.playbackRate=rate;$('rate').value=rate.toFixed(2)}
 function stop(){on=false;v.pause();$('play').textContent='ループ開始'}
 function range(){const a=num('a',0),b=num('b',0);return a>=0&&b-a>=0.3&&(!v.duration||b<=v.duration+0.05)?[a,b]:null}
 function play(){v.play().catch(()=>{stop();$('msg').textContent='再生できませんでした。別の形式のファイルを試してください。'})}
 $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;stop();if(yt)yt.pauseVideo();v=el;el.hidden=false;$('ytbox').hidden=true;el.src=URL.createObjectURL(f);el.className=f.type.startsWith('video')?'':'audio';$('msg').textContent=f.name};
-el.onloadedmetadata=()=>{$('a').value='0:00.0';$('b').value=fmt(v.duration);v.preservesPitch=v.webkitPreservesPitch=true;setRate(rate)};
+el.onloadedmetadata=()=>{$('a').value='0:00:00';$('b').value=fmt(v.duration);v.preservesPitch=v.webkitPreservesPitch=true;setRate(rate)};
 el.onerror=()=>{stop();$('msg').textContent='このファイルは読み込めません。mp3やmp4を試してください。'};
 $('setA').onclick=()=>$('a').value=fmt(v.currentTime);
 $('setB').onclick=()=>$('b').value=fmt(v.currentTime);
