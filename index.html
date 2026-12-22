@@ -25,8 +25,8 @@ p{line-height:1.7}
 <p id="msg">曲のファイル（mp3、m4a、mp4など）を選んでください。</p>
 <div id="ytbox" hidden style="aspect-ratio:16/9"><div id="yt"></div></div>
 <video id="v" controls playsinline class="audio"></video>
-<div class="row"><button id="setA">ここをAにする</button><input id="a" value="0:00.0" aria-label="A地点（分:秒）" style="width:5.5em;font:inherit;padding:10px">
-<button id="setB">ここをBにする</button><input id="b" value="0:00.0" aria-label="B地点（分:秒）" style="width:5.5em;font:inherit;padding:10px"></div>
+<div class="row"><button id="setA">ここをAにする</button><input id="a" value="0:00.0" aria-label="A地点（分:秒）" style="width:5.5em;font:inherit;padding:10px"><button data-t="a" data-d="-1" aria-label="Aを1秒前へ">−1秒</button><button data-t="a" data-d="1" aria-label="Aを1秒後へ">＋1秒</button>
+<button id="setB">ここをBにする</button><input id="b" value="0:00.0" aria-label="B地点（分:秒）" style="width:5.5em;font:inherit;padding:10px"><button data-t="b" data-d="-1" aria-label="Bを1秒前へ">−1秒</button><button data-t="b" data-d="1" aria-label="Bを1秒後へ">＋1秒</button></div>
 <div style="text-align:center"><input type="number" id="rate" value="1.00" step="0.05" min="0.25" max="2" aria-label="再生速度" style="font-size:3rem;font-weight:800;width:4.5em;text-align:center;color:var(--ac)"><b>倍</b></div>
 <div id="count" style="text-align:center">0回目</div>
 <div class="row"><button id="back">Aに戻る</button><button id="down">遅くする</button><button id="play" class="main">ループ開始</button><button id="up">速くする</button></div>
@@ -95,6 +95,7 @@ $('save').onclick=()=>{
  history.replaceState(null,'','#'+q);$('link').value=location.href;$('link').select();
  $('msg').textContent='URLを作りました。コピーするか、このページをブックマークしてください。';
  navigator.clipboard&&navigator.clipboard.writeText(location.href).then(()=>$('msg').textContent='URLをコピーしました。',()=>{})};
+document.querySelectorAll('[data-t]').forEach(x=>x.onclick=()=>{const id=x.dataset.t,max=((v===tube?yt:el.src)&&v.duration)||Infinity;$(id).value=fmt(Math.min(max,Math.max(0,num(id,0)+ +x.dataset.d)))});
 setRate(1);
 const h=new URLSearchParams(location.hash.slice(1));
 if(h.get('v')){$('url').value='https://youtu.be/'+h.get('v');$('load').click();pend=h;apply();$('msg').textContent='設定を読み込みました。動画が表示されたら「ループ開始」を押してください。'}
