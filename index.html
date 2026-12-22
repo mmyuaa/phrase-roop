@@ -19,6 +19,8 @@ button.main{background:var(--ac);color:var(--on);border:0;flex:1;font-weight:700
 #rate{font-size:4rem;font-weight:800;color:var(--ac);text-align:center;font-variant-numeric:tabular-nums}
 p{line-height:1.7}
 .ab{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0;padding:8px;border:1px solid var(--line);border-radius:8px;min-width:0}.ab legend{font-weight:700}.ab input{font:inherit;width:100%;min-width:0;box-sizing:border-box;text-align:center;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px}.ab button{padding:10px 4px}.ab .set{grid-column:1/-1}
+.skip{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}.skip button{padding:10px 2px;font-size:.9rem}
+#back{grid-column:1/-1}
 </style></head><body><main>
 <h1>フレーズ反復練習</h1>
 <input type="file" id="file" accept="audio/*,video/*">
@@ -26,11 +28,12 @@ p{line-height:1.7}
 <p id="msg">曲のファイル（mp3、m4a、mp4など）を選んでください。</p>
 <div id="ytbox" hidden style="aspect-ratio:16/9"><div id="yt"></div></div>
 <video id="v" controls playsinline class="audio"></video>
+<div class="skip"><button id="back">Aに戻る</button><button data-s="-10">10秒戻す</button><button data-s="-5">5秒戻す</button><button data-s="5">5秒進む</button><button data-s="10">10秒進む</button></div>
 <fieldset class="ab"><legend>A地点（始まり）</legend><input id="a" value="0:00:00" aria-label="A地点（時:分:秒）"><button data-t="a" data-d="-1">−1秒</button><button data-t="a" data-d="1">＋1秒</button><button id="setA" class="set">ここをAにする</button></fieldset>
 <fieldset class="ab"><legend>B地点（終わり）</legend><input id="b" value="0:00:00" aria-label="B地点（時:分:秒）"><button data-t="b" data-d="-1">−1秒</button><button data-t="b" data-d="1">＋1秒</button><button id="setB" class="set">ここをBにする</button></fieldset>
 <div style="text-align:center"><input type="number" id="rate" value="1.00" step="0.05" min="0.25" max="2" aria-label="再生速度" style="font-size:3rem;font-weight:800;width:4.5em;text-align:center;color:var(--ac)"><b>倍</b></div>
 <div id="count" style="text-align:center">0回目</div>
-<div class="row"><button id="back">Aに戻る</button><button id="down">遅くする</button><button id="play" class="main">ループ開始</button><button id="up">速くする</button></div>
+<div class="row"><button id="down">遅くする</button><button id="play" class="main">ループ開始</button><button id="up">速くする</button></div>
 <div class="row"><button id="save">この設定のURLを作る</button><input id="link" readonly aria-label="設定のURL" style="flex:1;font:inherit;padding:10px"></div>
 <p>速さは0.25〜2倍です。0.05倍刻みで、間の値は近いほうにそろえます。音の高さは原曲のままです。</p>
 </main>
@@ -98,6 +101,7 @@ $('save').onclick=()=>{
  $('msg').textContent='URLを作りました。コピーするか、このページをブックマークしてください。';
  navigator.clipboard&&navigator.clipboard.writeText(location.href).then(()=>$('msg').textContent='URLをコピーしました。',()=>{})};
 document.querySelectorAll('[data-t]').forEach(x=>x.onclick=()=>{const id=x.dataset.t,max=((v===tube?yt:el.src)&&v.duration)||Infinity;$(id).value=fmt(Math.min(max,Math.max(0,num(id,0)+ +x.dataset.d)))});
+document.querySelectorAll('[data-s]').forEach(x=>x.onclick=()=>{if(v===tube?!yt:!el.src)return;lapAt=Date.now();v.currentTime=Math.min(v.duration||Infinity,Math.max(0,v.currentTime+ +x.dataset.s))});
 setRate(1);
 const h=new URLSearchParams(location.hash.slice(1));
 if(h.get('v')){$('url').value='https://youtu.be/'+h.get('v');$('load').click();pend=h;apply();$('msg').textContent='設定を読み込みました。動画が表示されたら「ループ開始」を押してください。'}
