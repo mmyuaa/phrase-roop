@@ -25,15 +25,13 @@ p{line-height:1.7}
 <p id="msg">曲のファイル（mp3、m4a、mp4など）を選んでください。</p>
 <div id="ytbox" hidden style="aspect-ratio:16/9"><div id="yt"></div></div>
 <video id="v" controls playsinline class="audio"></video>
-<div class="row"><button id="setA">ここをAにする</button><input type="number" id="a" value="0" step="0.1" min="0" aria-label="A地点（秒）">秒
-<button id="setB">ここをBにする</button><input type="number" id="b" value="0" step="0.1" min="0" aria-label="B地点（秒）">秒</div>
-<div id="rate">0.50倍</div>
+<div class="row"><button id="setA">ここをAにする</button><input id="a" value="0:00.0" aria-label="A地点（分:秒）" style="width:5.5em;font:inherit;padding:10px">
+<button id="setB">ここをBにする</button><input id="b" value="0:00.0" aria-label="B地点（分:秒）" style="width:5.5em;font:inherit;padding:10px"></div>
+<div style="text-align:center"><input type="number" id="rate" value="1.00" step="0.05" min="0.25" max="2" aria-label="再生速度" style="font-size:3rem;font-weight:800;width:4.5em;text-align:center;color:var(--ac)"><b>倍</b></div>
 <div id="count" style="text-align:center">0回目</div>
-<div class="row"><button id="down">遅くする</button><button id="play" class="main">ループ開始</button><button id="up">速くする</button></div>
-<div class="row">開始 <input type="number" id="start" value="0.5" step="0.05" min="0.25" max="2">倍　目標 <input type="number" id="goal" value="1" step="0.05" min="0.25" max="2">倍</div>
-<div class="row">刻み <select id="step"><option>0.01</option><option selected>0.05</option><option>0.1</option><option>0.5</option></select>　
-<input type="number" id="every" value="4" min="0" step="1" aria-label="何回ごとに速くするか">回ごとに速くする</div>
-<p>「0回ごと」にすると速度は自動で変わりません。音の高さは原曲のままです。</p>
+<div class="row"><button id="back">Aに戻る</button><button id="down">遅くする</button><button id="play" class="main">ループ開始</button><button id="up">速くする</button></div>
+<div class="row"><button id="save">この設定のURLを作る</button><input id="link" readonly aria-label="設定のURL" style="flex:1;font:inherit;padding:10px"></div>
+<p>速さは0.25〜2倍です。0.05倍刻みで、間の値は近いほうにそろえます。音の高さは原曲のままです。</p>
 </main>
 <script>
 const $=id=>document.getElementById(id),el=$('v');
@@ -48,42 +46,58 @@ function makeYT(id){
  $('ytbox').hidden=false;el.hidden=true;
  if(yt){v=tube;yt.cueVideoById(id);return}
  const p=new YT.Player('yt',{width:'100%',height:'100%',videoId:id,playerVars:{playsinline:1},events:{
-  onReady(){yt=p;v=tube;setRate(num('start',.5));$('msg').textContent='再生しながらAとBを決めてください。'},
-  onStateChange(e){if(e.data===1){yt.setPlaybackRate(rate);if(!num('b',0))$('b').value=(Math.floor(yt.getDuration()*10)/10).toFixed(1)}},
+  onReady(){yt=p;v=tube;setRate(rate);$('msg').textContent='再生しながらAとBを決めてください。'},
+  onStateChange(e){if(e.data===1){yt.setPlaybackRate(rate);if(!num('b',0))$('b').value=fmt(yt.getDuration())}},
   onError(e){stop();$('msg').textContent='この動画は読み込めません（エラー'+e.data+'）。153はファイルを直接開いた場合などに出ます。101と150は埋め込み禁止の動画です。'}}})}
 $('load').onclick=()=>{
  const m=$('url').value.match(/(?:v=|youtu\.be\/|shorts\/|live\/|embed\/)([\w-]{11})/);
  if(!m){$('msg').textContent='YouTubeのURLを確認してください。';return}
- stop();$('a').value=0;$('b').value=0;
+ stop();$('a').value=$('b').value='0:00.0';
  if(window.YT&&YT.Player)return makeYT(m[1]);
  window.onYouTubeIframeAPIReady=()=>makeYT(m[1]);
  const t=document.createElement('script');t.src='https://www.youtube.com/iframe_api';t.onerror=()=>{$('msg').textContent='YouTubeに接続できません。プレビュー画面ではなく、保存してブラウザで開いてください。'};
  $('msg').textContent=location.protocol==='file:'?'読み込み中です。進まない場合は、ファイルを直接開かず http://localhost:8000 から開いてください。':'読み込み中です。進まない場合は、プレビュー画面ではなくブラウザで開いてください。';
  document.head.append(t)};
-let rate=0.5,n=0,on=false;
-const num=(id,d)=>{const x=parseFloat($(id).value);return isFinite(x)?x:d};
-function setRate(r){rate=Math.round(Math.min(2,Math.max(.25,r))*100)/100;v.defaultPlaybackRate=v.playbackRate=rate;$('rate').textContent=rate.toFixed(2)+'倍'}
+let rate=1,n=0,on=false;
+const num=(id,d)=>{const x=$(id).value.normalize('NFKC').split(':').reduce((t,p)=>t*60+parseFloat(p),0);return isFinite(x)?x:d};
+function fmt(t){const d=Math.floor(t*10+1e-6);return Math.floor(d/600)+':'+(d%600/10).toFixed(1).padStart(4,'0')}
+function setRate(r){rate=Math.round(Math.min(2,Math.max(.25,r))*20)/20;v.defaultPlaybackRate=v.playbackRate=rate;$('rate').value=rate.toFixed(2)}
 function stop(){on=false;v.pause();$('play').textContent='ループ開始'}
 function range(){const a=num('a',0),b=num('b',0);return a>=0&&b-a>=0.3&&(!v.duration||b<=v.duration+0.05)?[a,b]:null}
 function play(){v.play().catch(()=>{stop();$('msg').textContent='再生できませんでした。別の形式のファイルを試してください。'})}
 $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;stop();if(yt)yt.pauseVideo();v=el;el.hidden=false;$('ytbox').hidden=true;el.src=URL.createObjectURL(f);el.className=f.type.startsWith('video')?'':'audio';$('msg').textContent=f.name};
-el.onloadedmetadata=()=>{$('a').value=0;$('b').value=(Math.floor(v.duration*10)/10).toFixed(1);v.preservesPitch=v.webkitPreservesPitch=true;setRate(num('start',.5))};
+el.onloadedmetadata=()=>{$('a').value='0:00.0';$('b').value=fmt(v.duration);v.preservesPitch=v.webkitPreservesPitch=true;setRate(rate)};
 el.onerror=()=>{stop();$('msg').textContent='このファイルは読み込めません。mp3やmp4を試してください。'};
-$('setA').onclick=()=>$('a').value=v.currentTime.toFixed(1);
-$('setB').onclick=()=>$('b').value=v.currentTime.toFixed(1);
-$('start').onchange=()=>{if(!on)setRate(num('start',.5))};
+$('setA').onclick=()=>$('a').value=fmt(v.currentTime);
+$('setB').onclick=()=>$('b').value=fmt(v.currentTime);
+$('back').onclick=()=>{if(v===tube?!yt:!el.src)return;lapAt=Date.now();v.currentTime=num('a',0)};
+$('rate').onchange=()=>setRate(num('rate',rate));
 $('play').onclick=()=>{
  if(on)return stop();
  const r=(v===tube||el.src)&&range();
  if(!r){$('msg').textContent='ファイルを選び、BをAより0.3秒以上後にしてください。';return}
- on=true;n=0;$('count').textContent='1回目';$('play').textContent='停止';setRate(num('start',.5));v.currentTime=r[0];play()};
-$('up').onclick=()=>setRate(rate+num('step',.05));
-$('down').onclick=()=>setRate(rate-num('step',.05));
+ on=true;n=0;$('count').textContent='1回目';$('play').textContent='停止';setRate(rate);v.currentTime=r[0];play()};
+$('up').onclick=()=>setRate(rate+.05);
+$('down').onclick=()=>setRate(rate-.05);
 function lap(a){
- lapAt=Date.now();n++;const k=Math.floor(num('every',0)),g=num('goal',1);
- if(k>0&&n%k===0&&rate<g)setRate(Math.min(g,rate+num('step',.05)));
+ lapAt=Date.now();n++;
  $('count').textContent=(n+1)+'回目';v.currentTime=a;if(v.paused)play()}
 setInterval(()=>{if(!on||v.seeking||(v===tube&&Date.now()-lapAt<700))return;const r=range();if(r&&(v.currentTime>=r[1]||v.ended))lap(r[0])},20);
 el.onended=()=>{const r=range();if(on&&r)lap(r[0])};
-setRate(.5);
+let vid='',fname='',pend=null;
+function apply(){$('a').value=fmt(+pend.get('a')||0);$('b').value=fmt(+pend.get('b')||0);setRate(+pend.get('r')||1)}
+$('load').addEventListener('click',()=>{const m=$('url').value.match(/(?:v=|youtu\.be\/|shorts\/|live\/|embed\/)([\w-]{11})/);if(m){vid=m[1];fname=''}});
+$('file').addEventListener('change',e=>{if(e.target.files[0]){fname=e.target.files[0].name;vid=''}});
+el.addEventListener('loadedmetadata',()=>{if(pend&&pend.get('f')===fname)apply()});
+$('save').onclick=()=>{
+ if((!vid&&!fname)||!range()){$('msg').textContent='曲を読み込んで、AとBを設定してから押してください。';return}
+ const q=new URLSearchParams({a:num('a',0),b:num('b',0),r:rate});q.set(vid?'v':'f',vid||fname);
+ history.replaceState(null,'','#'+q);$('link').value=location.href;$('link').select();
+ $('msg').textContent='URLを作りました。コピーするか、このページをブックマークしてください。';
+ navigator.clipboard&&navigator.clipboard.writeText(location.href).then(()=>$('msg').textContent='URLをコピーしました。',()=>{})};
+setRate(1);
+const h=new URLSearchParams(location.hash.slice(1));
+if(h.get('v')){$('url').value='https://youtu.be/'+h.get('v');$('load').click();pend=h;apply();$('msg').textContent='設定を読み込みました。動画が表示されたら「ループ開始」を押してください。'}
+else if(h.get('f')){pend=h;apply();$('msg').textContent='「'+h.get('f')+'」を選ぶと、前回の設定が入ります。'}
+window.onhashchange=()=>location.reload();
 </script></body></html>
