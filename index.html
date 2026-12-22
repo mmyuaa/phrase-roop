@@ -22,7 +22,7 @@ p{line-height:1.7}
 .skip{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}.skip button{padding:10px 2px;font-size:.9rem}
 #back{grid-column:1/-1}
 </style></head><body><main>
-<h1>フレーズ反復練習</h1>
+<h1>フレーズ反復練習 <small style="font-weight:400">版2</small></h1>
 <input type="file" id="file" accept="audio/*,video/*">
 <div class="row"><input id="url" placeholder="YouTubeのURLを貼る" style="flex:1;font:inherit;padding:10px"><button id="load">読み込む</button></div>
 <p id="msg">曲のファイル（mp3、m4a、mp4など）を選んでください。</p>
@@ -79,7 +79,7 @@ $('rate').onchange=()=>setRate(num('rate',rate));
 $('play').onclick=()=>{
  if(on)return stop();
  const r=(v===tube||el.src)&&(range()||(v===tube&&!num('b',0)&&[num('a',0),0]));
- if(!r){$('msg').textContent='ファイルを選び、BをAより0.3秒以上後にしてください。';return}
+ if(!r){$('msg').textContent=(v!==tube&&!el.getAttribute('src'))?($('ytbox').hidden?'曲を読み込んでください（URLを貼ったら「読み込む」を押します）。':'動画の準備が終わっていません。数秒待ってもう一度押してください。'):'BをAより後にしてください。今の設定は A='+$('a').value+'、B='+$('b').value+' です。';return}
  on=true;n=0;$('count').textContent='1回目';$('play').textContent='停止';setRate(rate);if(v===tube&&[-1,5].includes(yt.getPlayerState())){lapAt=Date.now();yt.loadVideoById({videoId:vid,startSeconds:r[0]})}else{v.currentTime=r[0];play()}
  if(v===tube)setTimeout(()=>{if(on&&v===tube&&v.paused)$('msg').textContent='このブラウザでは自動で再生できませんでした。動画を一度タップしてください。'},3000)};
 $('up').onclick=()=>setRate(rate+.05);
